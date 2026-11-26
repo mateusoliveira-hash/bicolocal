@@ -33,4 +33,59 @@ void main() {
     );
     expect(find.text('Tenho interesse'), findsOneWidget);
   });
+
+  testWidgets('Publicar bico adiciona na lista', (tester) async {
+    await tester.pumpWidget(const BicoLocalApp());
+
+    await tester.tap(find.text('Publicar'));
+    await tester.pumpAndSettle();
+
+    // Enviar vazio mostra os erros de validação
+    final botao = find.widgetWithText(FilledButton, 'Publicar');
+    await tester.ensureVisible(botao);
+    await tester.tap(botao);
+    await tester.pump();
+    expect(find.text('Campo obrigatório'), findsWidgets);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Título'),
+      'Pintar muro',
+    );
+    final categoria = find.widgetWithText(
+      DropdownButtonFormField<String>,
+      'Categoria',
+    );
+    await tester.ensureVisible(categoria);
+    await tester.tap(categoria);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reparos').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Descrição'),
+      'Muro de 10 metros',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Bairro'),
+      'Centro',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Valor (R\$)'),
+      '80',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Seu nome'),
+      'Lia',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'WhatsApp (DDD + número)'),
+      '47 99999-0000',
+    );
+
+    await tester.ensureVisible(botao);
+    await tester.tap(botao);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pintar muro'), findsOneWidget);
+    expect(find.text('Bico publicado!'), findsOneWidget);
+  });
 }

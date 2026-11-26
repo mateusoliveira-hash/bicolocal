@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/bico.dart';
 import 'detalhe_bico_page.dart';
+import 'publicar_bico_page.dart';
 
 class ListaBicosPage extends StatefulWidget {
   const ListaBicosPage({super.key});
@@ -12,6 +13,19 @@ class ListaBicosPage extends StatefulWidget {
 
 class _ListaBicosPageState extends State<ListaBicosPage> {
   String? _categoriaSelecionada; //Null = todas
+
+  Future<void> _abrirPublicar() async {
+    final novo = await Navigator.push<Bico>(
+      context,
+      MaterialPageRoute(builder: (context) => const PublicarBicoPage()),
+    );
+
+    if (novo != null && mounted) {
+      setState(() => bicosFicticios.insert(0, novo));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Bico publicado!')));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +100,11 @@ class _ListaBicosPageState extends State<ListaBicosPage> {
             ),
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _abrirPublicar,
+        icon: const Icon(Icons.add),
+        label: const Text('Publicar'),
       ),
     );
   }
