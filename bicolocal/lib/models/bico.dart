@@ -1,4 +1,4 @@
-class Bico{
+class Bico {
   final String titulo;
   final String descricao;
   final String categoria;
@@ -20,10 +20,11 @@ class Bico{
   });
 
   String get valorFormatado =>
-  'R\$ ${valor.toStringAsFixed(2).replaceAll('.',',')}';
+      'R\$ ${valor.toStringAsFixed(2).replaceAll('.', ',')}';
   String get dataFormatada =>
-  '${data.day.toString().padLeft(2, '0')}/${data.month.toString().padLeft(2, '0')}';
+      '${data.day.toString().padLeft(2, '0')}/${data.month.toString().padLeft(2, '0')}';
 }
+
 // Dados fictícios até a integração com o Firebase (Etapa 2).
 final List<Bico> bicosFicticios = [
   Bico(

@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
-import '../models/bico.dart';
 
-class ListaBicosPage extends StatefulWidget{
+import '../models/bico.dart';
+import 'detalhe_bico_page.dart';
+
+class ListaBicosPage extends StatefulWidget {
   const ListaBicosPage({super.key});
 
   @override
   State<ListaBicosPage> createState() => _ListaBicosPageState();
 }
 
-class _ListaBicosPageState extends State<ListaBicosPage>{
+class _ListaBicosPageState extends State<ListaBicosPage> {
   String? _categoriaSelecionada; //Null = todas
 
   @override
-  Widget build(BuildContext context){
+  Widget build(BuildContext context) {
     final categorias = bicosFicticios.map((b) => b.categoria).toSet().toList()
-    ..sort();
+      ..sort();
 
     final bicos = _categoriaSelecionada == null
         ? bicosFicticios
@@ -71,6 +73,12 @@ class _ListaBicosPageState extends State<ListaBicosPage>{
                     trailing: Text(
                       bico.valorFormatado,
                       style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => DetalheBicoPage(bico: bico),
+                      ),
                     ),
                   ),
                 );
