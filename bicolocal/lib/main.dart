@@ -15,6 +15,12 @@ class BicoLocalApp extends StatelessWidget {
       title: 'BicoLocal',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(colorScheme: .fromSeed(seedColor: Colors.teal)),
+      darkTheme: ThemeData(
+        colorScheme: .fromSeed(
+          seedColor: Colors.teal,
+          brightness: Brightness.dark,
+        ),
+      ),
       home: const ListaBicosPage(),
     );
   }

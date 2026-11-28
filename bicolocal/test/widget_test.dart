@@ -115,4 +115,18 @@ void main() {
     expect(find.text('Montar guarda-roupa'), findsOneWidget);
     expect(find.widgetWithText(ChoiceChip, 'Outros'), findsOneWidget);
   });
+
+  testWidgets('Busca filtra por texto e avisa quando não acha', (tester) async {
+    await tester.pumpWidget(const BicoLocalApp());
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'chuveiro');
+    await tester.pump();
+    expect(find.text('Trocar chuveiro'), findsOneWidget);
+    expect(find.text('Cortar grama do quintal'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'piscina');
+    await tester.pump();
+    expect(find.text('Nenhum bico encontrado.'), findsOneWidget);
+  });
 }

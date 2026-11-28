@@ -18,6 +18,7 @@ class _ListaBicosPageState extends State<ListaBicosPage> {
   static const _chavePublicados = 'bicos_publicados';
 
   String? _categoriaSelecionada; //Null = todas
+  String _busca = '';
   final List<Bico> _publicados = [];
 
   @override
@@ -64,9 +65,17 @@ class _ListaBicosPageState extends State<ListaBicosPage> {
     final todos = [..._publicados, ...bicosFicticios];
     final categorias = todos.map((b) => b.categoria).toSet().toList()..sort();
 
-    final bicos = _categoriaSelecionada == null
-        ? todos
-        : todos.where((b) => b.categoria == _categoriaSelecionada).toList();
+    final termo = _busca.trim().toLowerCase();
+    final bicos = todos.where((b) {
+      final naCategoria =
+          _categoriaSelecionada == null || b.categoria == _categoriaSelecionada;
+      final naBusca =
+          termo.isEmpty ||
+          '${b.titulo} ${b.descricao} ${b.bairro}'.toLowerCase().contains(
+            termo,
+          );
+      return naCategoria && naBusca;
+    }).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -75,6 +84,17 @@ class _ListaBicosPageState extends State<ListaBicosPage> {
       ),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+            child: TextField(
+              decoration: const InputDecoration(
+                hintText: 'Buscar por título, descrição ou bairro',
+                prefixIcon: Icon(Icons.search),
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (texto) => setState(() => _busca = texto),
+            ),
+          ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.all(8),
@@ -100,34 +120,37 @@ class _ListaBicosPageState extends State<ListaBicosPage> {
             ),
           ),
           Expanded(
-            child: ListView.builder(
-              itemCount: bicos.length,
-              itemBuilder: (context, index) {
-                final bico = bicos[index];
-                return Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
+            child: bicos.isEmpty
+                ? const Center(child: Text('Nenhum bico encontrado.'))
+                : ListView.builder(
+                    padding: const EdgeInsets.only(bottom: 88),
+                    itemCount: bicos.length,
+                    itemBuilder: (context, index) {
+                      final bico = bicos[index];
+                      return Card(
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        child: ListTile(
+                          title: Text(bico.titulo),
+                          subtitle: Text(
+                            '${bico.categoria} • ${bico.bairro} • ${bico.dataFormatada}',
+                          ),
+                          trailing: Text(
+                            bico.valorFormatado,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => DetalheBicoPage(bico: bico),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                  child: ListTile(
-                    title: Text(bico.titulo),
-                    subtitle: Text(
-                      '${bico.categoria} • ${bico.bairro} • ${bico.dataFormatada}',
-                    ),
-                    trailing: Text(
-                      bico.valorFormatado,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => DetalheBicoPage(bico: bico),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
           ),
         ],
       ),
