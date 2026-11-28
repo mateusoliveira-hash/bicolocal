@@ -1,9 +1,14 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:bicolocal/models/bico.dart';
 import 'package:bicolocal/main.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   testWidgets('Filtro por categoria mostra só os bicos dela', (tester) async {
     await tester.pumpWidget(const BicoLocalApp());
 
@@ -87,5 +92,27 @@ void main() {
 
     expect(find.text('Pintar muro'), findsOneWidget);
     expect(find.text('Bico publicado!'), findsOneWidget);
+  });
+
+  testWidgets('Bicos salvos aparecem ao abrir o app', (tester) async {
+    final salvo = Bico(
+      titulo: 'Montar guarda-roupa',
+      descricao: 'Guarda-roupa de 6 portas.',
+      categoria: 'Outros',
+      bairro: 'Centro',
+      valor: 100,
+      data: DateTime(2026, 12, 5),
+      contratante: 'Rui',
+      whatsapp: '5547999990000',
+    );
+    SharedPreferences.setMockInitialValues({
+      'bicos_publicados': [jsonEncode(salvo.toJson())],
+    });
+
+    await tester.pumpWidget(const BicoLocalApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Montar guarda-roupa'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Outros'), findsOneWidget);
   });
 }

@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/bico.dart';
 import 'detalhe_bico_page.dart';
@@ -12,7 +15,35 @@ class ListaBicosPage extends StatefulWidget {
 }
 
 class _ListaBicosPageState extends State<ListaBicosPage> {
+  static const _chavePublicados = 'bicos_publicados';
+
   String? _categoriaSelecionada; //Null = todas
+  final List<Bico> _publicados = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _carregarPublicados();
+  }
+
+  Future<void> _carregarPublicados() async {
+    final prefs = await SharedPreferences.getInstance();
+    final salvos = prefs.getStringList(_chavePublicados) ?? [];
+    if (!mounted) return;
+    setState(() {
+      _publicados.addAll(
+        salvos.map((texto) => Bico.fromJson(jsonDecode(texto))),
+      );
+    });
+  }
+
+  Future<void> _salvarPublicados() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      _chavePublicados,
+      _publicados.map((bico) => jsonEncode(bico.toJson())).toList(),
+    );
+  }
 
   Future<void> _abrirPublicar() async {
     final novo = await Navigator.push<Bico>(
@@ -21,7 +52,8 @@ class _ListaBicosPageState extends State<ListaBicosPage> {
     );
 
     if (novo != null && mounted) {
-      setState(() => bicosFicticios.insert(0, novo));
+      setState(() => _publicados.insert(0, novo));
+      _salvarPublicados();
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Bico publicado!')));
     }
@@ -29,14 +61,12 @@ class _ListaBicosPageState extends State<ListaBicosPage> {
 
   @override
   Widget build(BuildContext context) {
-    final categorias = bicosFicticios.map((b) => b.categoria).toSet().toList()
-      ..sort();
+    final todos = [..._publicados, ...bicosFicticios];
+    final categorias = todos.map((b) => b.categoria).toSet().toList()..sort();
 
     final bicos = _categoriaSelecionada == null
-        ? bicosFicticios
-        : bicosFicticios
-              .where((b) => b.categoria == _categoriaSelecionada)
-              .toList();
+        ? todos
+        : todos.where((b) => b.categoria == _categoriaSelecionada).toList();
 
     return Scaffold(
       appBar: AppBar(

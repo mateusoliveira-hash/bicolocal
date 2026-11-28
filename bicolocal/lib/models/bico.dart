@@ -19,6 +19,28 @@ class Bico {
     required this.whatsapp,
   });
 
+  Map<String, dynamic> toJson() => {
+    'titulo': titulo,
+    'descricao': descricao,
+    'categoria': categoria,
+    'bairro': bairro,
+    'valor': valor,
+    'data': data.toIso8601String(),
+    'contratante': contratante,
+    'whatsapp': whatsapp,
+  };
+
+  factory Bico.fromJson(Map<String, dynamic> json) => Bico(
+    titulo: json['titulo'] as String,
+    descricao: json['descricao'] as String,
+    categoria: json['categoria'] as String,
+    bairro: json['bairro'] as String,
+    valor: (json['valor'] as num).toDouble(),
+    data: DateTime.parse(json['data'] as String),
+    contratante: json['contratante'] as String,
+    whatsapp: json['whatsapp'] as String,
+  );
+
   String get valorFormatado =>
       'R\$ ${valor.toStringAsFixed(2).replaceAll('.', ',')}';
   String get dataFormatada =>
