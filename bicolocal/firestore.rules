@@ -1,0 +1,28 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Bicos: qualquer pessoa pode ver e publicar; ninguém altera ou apaga pelo app.
+    match /bicos/{bicoId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasAll(
+                         ['titulo', 'descricao', 'categoria', 'bairro', 'valor',
+                          'data', 'contratante', 'whatsapp', 'criadoEm'])
+                    && request.resource.data.titulo is string
+                    && request.resource.data.titulo.size() <= 100
+                    && request.resource.data.descricao.size() <= 1000
+                    && request.resource.data.valor is number
+                    && request.resource.data.valor > 0;
+      allow update, delete: if false;
+    }
+
+    // Feedbacks: podem ser enviados, mas não são públicos (só a equipe vê no console).
+    match /feedbacks/{feedbackId} {
+      allow create: if request.resource.data.mensagem is string
+                    && request.resource.data.mensagem.size() > 0
+                    && request.resource.data.mensagem.size() <= 1000;
+      allow read, update, delete: if false;
+    }
+  }
+}
