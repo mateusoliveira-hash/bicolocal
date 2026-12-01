@@ -1,49 +1,51 @@
-import 'dart:convert';
+import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/bico.dart';
 import 'detalhe_bico_page.dart';
+import 'feedback_page.dart';
 import 'publicar_bico_page.dart';
 
 class ListaBicosPage extends StatefulWidget {
-  const ListaBicosPage({super.key});
+  final FirebaseFirestore firestore;
+
+  const ListaBicosPage({super.key, required this.firestore});
 
   @override
   State<ListaBicosPage> createState() => _ListaBicosPageState();
 }
 
 class _ListaBicosPageState extends State<ListaBicosPage> {
-  static const _chavePublicados = 'bicos_publicados';
-
   String? _categoriaSelecionada; //Null = todas
   String _busca = '';
-  final List<Bico> _publicados = [];
+  List<Bico> _publicados = [];
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _assinatura;
+
+  CollectionReference<Map<String, dynamic>> get _colecao =>
+      widget.firestore.collection('bicos');
 
   @override
   void initState() {
     super.initState();
-    _carregarPublicados();
+    // Escuta a coleção: qualquer bico publicado (em qualquer celular) aparece aqui.
+    _assinatura = _colecao
+        .orderBy('criadoEm', descending: true)
+        .snapshots()
+        .listen((snapshot) {
+          setState(() {
+            _publicados = snapshot.docs
+                .map((doc) => Bico.fromJson(doc.data()))
+                .toList();
+          });
+        });
   }
 
-  Future<void> _carregarPublicados() async {
-    final prefs = await SharedPreferences.getInstance();
-    final salvos = prefs.getStringList(_chavePublicados) ?? [];
-    if (!mounted) return;
-    setState(() {
-      _publicados.addAll(
-        salvos.map((texto) => Bico.fromJson(jsonDecode(texto))),
-      );
-    });
-  }
-
-  Future<void> _salvarPublicados() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(
-      _chavePublicados,
-      _publicados.map((bico) => jsonEncode(bico.toJson())).toList(),
-    );
+  @override
+  void dispose() {
+    _assinatura?.cancel();
+    super.dispose();
   }
 
   Future<void> _abrirPublicar() async {
@@ -52,12 +54,14 @@ class _ListaBicosPageState extends State<ListaBicosPage> {
       MaterialPageRoute(builder: (context) => const PublicarBicoPage()),
     );
 
-    if (novo != null && mounted) {
-      setState(() => _publicados.insert(0, novo));
-      _salvarPublicados();
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Bico publicado!')));
-    }
+    if (novo == null) return;
+    await _colecao.add({
+      ...novo.toJson(),
+      'criadoEm': DateTime.now().toIso8601String(),
+    });
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Bico publicado!')));
   }
 
   @override
@@ -81,6 +85,18 @@ class _ListaBicosPageState extends State<ListaBicosPage> {
       appBar: AppBar(
         title: const Text('BicoLocal'),
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.feedback_outlined),
+            tooltip: 'Enviar sugestão',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => FeedbackPage(firestore: widget.firestore),
+              ),
+            ),
+          ),
+        ],
       ),
       body: Column(
         children: [

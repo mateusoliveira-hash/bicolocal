@@ -1,16 +1,17 @@
-import 'dart:convert';
-
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:bicolocal/models/bico.dart';
 import 'package:bicolocal/main.dart';
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  // Banco falso em memória: os testes nunca acessam o Firebase real.
+  late FakeFirebaseFirestore firestore;
+  setUp(() => firestore = FakeFirebaseFirestore());
+
   testWidgets('Filtro por categoria mostra só os bicos dela', (tester) async {
-    await tester.pumpWidget(const BicoLocalApp());
+    await tester.pumpWidget(BicoLocalApp(firestore: firestore));
 
     expect(find.text('Cortar grama do quintal'), findsOneWidget);
     expect(find.text('Trocar chuveiro'), findsOneWidget);
@@ -26,7 +27,7 @@ void main() {
   });
 
   testWidgets('Tocar num bico abre os detalhes', (tester) async {
-    await tester.pumpWidget(const BicoLocalApp());
+    await tester.pumpWidget(BicoLocalApp(firestore: firestore));
 
     await tester.tap(find.text('Trocar chuveiro'));
     await tester.pumpAndSettle();
@@ -40,7 +41,7 @@ void main() {
   });
 
   testWidgets('Publicar bico adiciona na lista', (tester) async {
-    await tester.pumpWidget(const BicoLocalApp());
+    await tester.pumpWidget(BicoLocalApp(firestore: firestore));
 
     await tester.tap(find.text('Publicar'));
     await tester.pumpAndSettle();
@@ -94,7 +95,7 @@ void main() {
     expect(find.text('Bico publicado!'), findsOneWidget);
   });
 
-  testWidgets('Bicos salvos aparecem ao abrir o app', (tester) async {
+  testWidgets('Bicos salvos no Firestore aparecem na lista', (tester) async {
     final salvo = Bico(
       titulo: 'Montar guarda-roupa',
       descricao: 'Guarda-roupa de 6 portas.',
@@ -105,11 +106,12 @@ void main() {
       contratante: 'Rui',
       whatsapp: '5547999990000',
     );
-    SharedPreferences.setMockInitialValues({
-      'bicos_publicados': [jsonEncode(salvo.toJson())],
+    await firestore.collection('bicos').add({
+      ...salvo.toJson(),
+      'criadoEm': DateTime(2026, 12, 1).toIso8601String(),
     });
 
-    await tester.pumpWidget(const BicoLocalApp());
+    await tester.pumpWidget(BicoLocalApp(firestore: firestore));
     await tester.pumpAndSettle();
 
     expect(find.text('Montar guarda-roupa'), findsOneWidget);
@@ -117,7 +119,7 @@ void main() {
   });
 
   testWidgets('Busca filtra por texto e avisa quando não acha', (tester) async {
-    await tester.pumpWidget(const BicoLocalApp());
+    await tester.pumpWidget(BicoLocalApp(firestore: firestore));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), 'chuveiro');
@@ -128,5 +130,28 @@ void main() {
     await tester.enterText(find.byType(TextField), 'piscina');
     await tester.pump();
     expect(find.text('Nenhum bico encontrado.'), findsOneWidget);
+  });
+
+  testWidgets('Feedback é salvo no Firestore', (tester) async {
+    await tester.pumpWidget(BicoLocalApp(firestore: firestore));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Enviar sugestão'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Enviar'));
+    await tester.pump();
+    expect(find.text('Escreva sua sugestão'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Sua sugestão'),
+      'Poderia ter filtro por bairro',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Enviar'));
+    await tester.pumpAndSettle();
+
+    final feedbacks = await firestore.collection('feedbacks').get();
+    expect(feedbacks.docs.single['mensagem'], 'Poderia ter filtro por bairro');
+    expect(find.text('Obrigado pelo feedback!'), findsOneWidget);
   });
 }

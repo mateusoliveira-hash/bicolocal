@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1002847671053",
+    "project_id": "bicolocal-6bc5b",
+    "storage_bucket": "bicolocal-6bc5b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1002847671053:android:3d1fc6d4e58a9478f9d644",
+        "android_client_info": {
+          "package_name": "br.edu.unidavi.bicolocal"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAdcjtGqjpKjlyiJ50ffAvCQBR2oVgOjpk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
